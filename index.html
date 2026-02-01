@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Blinkcord</title>
+<style>
+body, html {
+  margin:0; padding:0; height:100%;
+  font-family: "Comic Sans MS", sans-serif;
+  background: linear-gradient(135deg,#5865f2,#9146ff);
+  display:flex; justify-content:center; align-items:center;
+  overflow:hidden; color:white;
+}
+.star{
+  position:absolute; width:2px; height:2px; background:white; border-radius:50%;
+  animation:twinkle 2s infinite alternate;
+}
+@keyframes twinkle{
+  0%{opacity:0.2; transform:scale(0.5);}
+  50%{opacity:1; transform:scale(1);}
+  100%{opacity:0.2; transform:scale(0.5);}
+}
+#login-screen{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(0,0,0,0.6); padding:30px; border-radius:15px;
+  box-shadow:0 0 15px rgba(0,0,0,0.5); min-width:320px;
+}
+#login-screen input, #login-screen button{
+  padding:10px; margin:5px 0; width:250px; border-radius:5px; border:none;
+}
+#login-screen button{background:#5865f2;color:white;cursor:pointer;font-weight:bold;}
+#login-screen button:hover{background:#4752c4;}
+#login-screen h2{margin-bottom:15px;}
+#error-msg{color:#ff5555;font-weight:bold;margin-bottom:5px;}
+#app-photo{margin-bottom:10px;}
+#user-skin{width:80px;height:80px;border-radius:15px;border:2px solid #5865f2;object-fit:cover;}
+
+#main-screen{
+  display:none; flex-direction:row; padding:20px;
+  width:90vw; height:90vh; background:rgba(0,0,0,0.5); border-radius:15px;
+}
+#servers{width:200px; border-right:1px solid #444; padding-right:10px;}
+#servers h3{margin-top:0;}
+#servers input,#servers button{
+  width:100%;padding:5px;margin:3px 0;border-radius:5px;border:none;
+}
+#servers button{background:#5865f2;color:white;cursor:pointer;}
+#servers button:hover{background:#4752c4;}
+#server-list li, #channel-list li{
+  padding:5px; border-radius:3px; cursor:pointer; margin-bottom:3px; color:white;
+}
+#server-list li{background:linear-gradient(90deg,#5865f2,#9146ff); display:flex; justify-content:space-between; align-items:center;}
+#channel-list li{background:linear-gradient(90deg,#43b581,#57f287);}
+
+#chat-area{flex:1; padding-left:20px; display:flex; flex-direction:column;}
+#chat-area h3{margin-top:0;}
+#chat{
+  flex:1; border:1px solid #555; padding:10px; margin-bottom:10px;
+  overflow-y:auto; border-radius:5px; background:#1f2124; max-height:60vh;
+}
+#chat p{margin:3px 0;}
+#message{padding:8px; width:calc(100% - 120px); border-radius:5px; border:none;}
+#chat-area button{width:100px; padding:8px; margin-left:10px; border-radius:5px;
+  border:none; background:#5865f2; color:white; cursor:pointer;}
+#chat-area button:hover{background:#4752c4;}
+
+#server-config{
+  display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  background:rgba(0,0,0,0.9); padding:20px; border-radius:15px; width:300px; max-height:80vh; overflow-y:auto;
+  z-index:100;
+}
+#server-config h3{margin-top:0; margin-bottom:10px;}
+#server-config button{margin:3px 0; width:100%; padding:5px; border-radius:5px; border:none; background:#5865f2; color:white; cursor:pointer;}
+#server-config button:hover{background:#4752c4;}
+#server-config .close-btn{background:red;margin-top:10px;}
+#server-config .member-item{display:flex; justify-content:space-between; margin:3px 0; padding:3px; background:#333; border-radius:5px;}
+</style>
+</head>
+<body>
+<script>
+for(let i=0;i<150;i++){
+  let star=document.createElement('div');
+  star.className='star';
+  star.style.top=Math.random()*100+'%';
+  star.style.left=Math.random()*100+'%';
+  star.style.width=Math.random()*3+1+'px';
+  star.style.height=star.style.width;
+  star.style.animationDuration=(Math.random()*3+1)+'s';
+  document.body.appendChild(star);
+}
+</script>
+
+<div id="login-screen">
+  <div id="app-photo">
+    <img src="foto.jpg" id="user-skin" alt="Foto do usuário">
+  </div>
+  <h2>Login Blinkcord</h2>
+  <div id="error-msg"></div>
+  <input type="text" id="username" placeholder="Username">
+  <input type="password" id="password" placeholder="Password">
+  <input type="file" id="user-photo" accept="image/*">
+  <button onclick="login()">Entrar</button>
+  <button onclick="createAccount()">Criar Conta</button>
+</div>
+
+<div id="main-screen">
+  <div id="servers">
+    <h3>Servidores</h3>
+    <ul id="server-list"></ul>
+    <input type="text" id="new-server" placeholder="Novo servidor">
+    <button onclick="createServer()">Criar servidor</button>
+    <button id="config-server-btn" style="display:none;" onclick="openServerConfig()">Configurar Servidor</button>
+    <h3>Canais</h3>
+    <ul id="channel-list"></ul>
+    <input type="text" id="new-channel" placeholder="Novo canal">
+    <button onclick="createChannel()">Criar canal</button>
+  </div>
+  <div id="chat-area">
+    <h3 id="server-name">Escolha um servidor</h3>
+    <div id="chat"></div>
+    <div style="display:flex;">
+      <input type="text" id="message" placeholder="Enviar mensagem">
+      <button onclick="sendMessage()">Enviar Mensagem</button>
+      <input type="file" id="msg-file">
+    </div>
+  </div>
+</div>
+
+<div id="server-config">
+  <h3>Configurações do Servidor</h3>
+  <div id="config-content"></div>
+  <button class="close-btn" onclick="closeServerConfig()">Fechar</button>
+</div>
+
+<script>
+let users={}, username="", userPhoto="";
+let servers={}, currentServer=null;
+let serverOwners={}, channels={}, currentChannel=null;
+let serverLevels={}; // nivel 1-100
+let serverMembers={}; // membros do servidor
+
+// LOGIN
+function login(){
+  const user=document.getElementById("username").value.trim();
+  const pass=document.getElementById("password").value.trim();
+  if(!user||!pass){showError("Digite username e senha"); return;}
+  if(!users[user] || users[user].password!==pass){showError("Usuário ou senha incorretos"); return;}
+  username=user; userPhoto=users[user].photo;
+  document.getElementById("user-skin").src=userPhoto;
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("main-screen").style.display="flex";
+  loadServers();
+}
+
+function createAccount(){
+  const user=document.getElementById("username").value.trim();
+  const pass=document.getElementById("password").value.trim();
+  const file=document.getElementById("user-photo").files[0];
+  if(!user||!pass||!file){showError("Preencha todos os campos e escolha uma foto"); return;}
+  if(users[user]){showError("Usuário já existe"); return;}
+  const reader=new FileReader();
+  reader.onload=function(e){users[user]={password:pass,photo:e.target.result}; alert("Conta criada com sucesso!");}
+  reader.readAsDataURL(file);
+}
+
+function showError(msg){document.getElementById("error-msg").innerText=msg;}
+
+// SERVIDORES
+function createServer(){
+  const name=document.getElementById("new-server").value.trim();
+  if(!name) return;
+  if(!servers[name]) servers[name]=[];
+  if(!channels[name]) channels[name]=[];
+  serverOwners[name]=username;
+  serverLevels[name]=1;
+  serverMembers[name]=[username]; // dono ja é membro
+  document.getElementById("new-server").value="";
+  loadServers();
+}
+
+function loadServers(){
+  const list=document.getElementById("server-list"); list.innerHTML="";
+  for(let s in servers){
+    const li=document.createElement("li");
+    li.innerHTML=`<span onclick="selectServer('${s}')">${s}</span> <span onclick="boostServer('${s}')" style="cursor:pointer;">⭐${serverLevels[s]}</span>`;
+    list.appendChild(li);
+  }
+}
+
+function selectServer(name){
+  currentServer=name; currentChannel=null;
+  document.getElementById("server-name").innerText=name;
+  loadChannels(); loadMessages();
+  document.getElementById("config-server-btn").style.display=(serverOwners[name]===username)?"block":"none";
+}
+
+function boostServer(name){
+  if(serverLevels[name]<100){ serverLevels[name]++; alert(`Servidor impulsionado: nível ${serverLevels[name]}`);}
+  else alert("Impulsionado máximo!");
+  loadServers();
+}
+
+// CANAIS
+function createChannel(){
+  if(!currentServer) return alert("Escolha um servidor");
+  let name=document.getElementById("new-channel").value.trim().replace(/\s+/g,'').toLowerCase();
+  if(!name) return;
+  channels[currentServer].push(name);
+  document.getElementById("new-channel").value="";
+  loadChannels();
+}
+
+function loadChannels(){
+  const list=document.getElementById("channel-list"); list.innerHTML="";
+  if(!currentServer) return;
+  for(let ch of channels[currentServer]){
+    const li=document.createElement("li");
+    li.innerText=ch;
+    li.onclick=()=>selectChannel(ch);
+    list.appendChild(li);
+  }
+}
+
+// CHAT
+function selectChannel(ch){
+  currentChannel=ch;
+  document.getElementById("server-name").innerText=currentServer+" #"+currentChannel;
+  loadMessages();
+}
+
+function sendMessage(){
+  if(!currentServer||!currentChannel){alert("Escolha um canal"); return;}
+  const msg=document.getElementById("message").value.trim();
+  const file=document.getElementById("msg-file").files[0];
+  let fileData="";
+  if(file){
+    const reader=new FileReader();
+    reader.onload=function(e){fileData=e.target.result; pushMessage(msg,fileData);}
+    reader.readAsDataURL(file);
+  }else pushMessage(msg,fileData);
+  document.getElementById("message").value="";
+  document.getElementById("msg-file").value="";
+}
+
+function pushMessage(msg,fileData){
+  if(!servers[currentServer][currentChannel]) servers[currentServer][currentChannel]=[];
+  if(msg||fileData)
+    servers[currentServer][currentChannel].push({user:username,msg,file:fileData,photo:userPhoto});
+  loadMessages();
+}
+
+function loadMessages(){
+  const chat=document.getElementById("chat"); chat.innerHTML="";
+  if(!currentServer||!currentChannel) return;
+  const msgs=servers[currentServer][currentChannel]||[];
+  const last10=msgs.slice(-10);
+  for(let m of last10){
+    const p=document.createElement("p");
+    let f=""; if(m.file) f=`<br><img src="${m.file}" style="max-width:100px;max-height:100px;border-radius:5px;">`;
+    p.innerHTML=`<strong>${m.user}:</strong> ${m.msg} <img src="${m.photo}" style="width:20px;height:20px;border-radius:5px;">${f}`;
+    chat.appendChild(p);
+  }
+}
+
+// CONFIGURAÇÃO DO SERVIDOR
+function openServerConfig(){
+  const cfg=document.getElementById("server-config");
+  cfg.style.display="block";
+  const content=document.getElementById("config-content");
+  content.innerHTML="";
+  content.innerHTML+="<h4>Cargos</h4>";
+  content.innerHTML+="<button onclick='alert(\"Admin: pode gerenciar membros e canais\")'>🛡 Admin</button>";
+  content.innerHTML+="<button onclick='alert(\"VIP: acesso especial\")'>⭐ VIP</button>";
+  content.innerHTML+="<h4>Membros</h4>";
+  serverMembers[currentServer].forEach(m=>{
+    content.innerHTML+=`<div class='member-item'>${m} <button onclick='removeMember("${m}")'>Remover</button></div>`;
+  });
+  content.innerHTML+="<input type='text' id='add-member' placeholder='Adicionar membro'>";
+  content.innerHTML+="<button onclick='addMember()'>Adicionar</button>";
+  content.innerHTML+="<h4>Impulsos</h4>";
+  content.innerHTML+=`<button onclick='boostServer("${currentServer}")'>Impulsionar ⭐${serverLevels[currentServer]}</button>`;
+}
+
+function closeServerConfig(){document.getElementById("server-config").style.display="none";}
+
+function addMember(){
+  const m=document.getElementById("add-member").value.trim();
+  if(users[m] && !serverMembers[currentServer].includes(m)){
+    serverMembers[currentServer].push(m);
+    openServerConfig();
+  }else alert("Usuário não existe ou já é membro");
+  document.getElementById("add-member").value="";
+}
+
+function removeMember(m){
+  if(m===serverOwners[currentServer]){alert("Não pode remover dono"); return;}
+  serverMembers[currentServer]=serverMembers[currentServer].filter(u=>u!==m);
+  openServerConfig();
+}
+</script>
+</body>
+</html>
